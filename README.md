@@ -14,6 +14,10 @@
 
 > **Créditos e origem:** Este repositório é um fork/versão aprimorada do projeto original [**strykey/orbshacker**](https://github.com/strykey/orbshacker) criado por **Strykey / Daniel Pires / Pannenkoekisus**, redistribuído sob a mesma licença **GPL v3**.
 
+<br/>
+
+<img src="./assets/preview.jpg" alt="Preview da interface do Orbshacker BR no Windows PowerShell" width="760"/>
+
 </div>
 
 ---
