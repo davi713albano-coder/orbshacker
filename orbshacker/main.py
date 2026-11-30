@@ -308,23 +308,37 @@ def main() -> None:
 
                 def _current_visual_state() -> str:
                     sessions = _check_and_notify_completed(faker, notified_ids)
+                    is_playing = any(s["running"] for s in sessions)
                     has_done = any(s["done"] for s in sessions)
-                    frame = get_clyde_frame_name(time.monotonic() - anim_start, has_completed=has_done)
                     disc = is_discord_running()
+                    frame = get_clyde_frame_name(
+                        time.monotonic() - anim_start,
+                        has_completed=has_done,
+                        discord_running=disc,
+                        is_playing=is_playing,
+                    )
                     last_discord_state[0] = disc
-                    return f"{frame}|{'1' if disc else '0'}|{len(sessions)}|{'1' if has_done else '0'}"
+                    return f"{frame}|{'1' if disc else '0'}|{len(sessions)}|{'1' if is_playing else '0'}|{'1' if has_done else '0'}"
 
                 def _build_main_header():
                     sessions = _check_and_notify_completed(faker, notified_ids)
                     active_names = [s["name"] for s in sessions if s["running"]]
+                    is_playing = bool(active_names)
                     has_done = any(s["done"] for s in sessions)
-                    frame = get_clyde_frame_name(time.monotonic() - anim_start, has_completed=has_done)
+                    disc = is_discord_running()
+                    frame = get_clyde_frame_name(
+                        time.monotonic() - anim_start,
+                        has_completed=has_done,
+                        discord_running=disc,
+                        is_playing=is_playing,
+                    )
                     banner = build_banner_panel(
                         db_source=db.source,
                         total_games=len(db.games),
                         active_games=active_names,
                         clyde_frame=frame,
-                        discord_running=is_discord_running(),
+                        discord_running=disc,
+                        has_completed=has_done,
                     )
                     timers = build_timers_panel(sessions)
                     if timers is not None:

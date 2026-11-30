@@ -37,7 +37,11 @@ Ele consulta a API pública oficial do Discord para descobrir o nome exato do `.
 ## Novidades desta versão BR
 
 - **Interface moderna com `rich` em Português (PT-BR):** textos humanizados, cards arredondados, tabelas limpas e paleta inspirada no Discord (Blurple `#5865F2`).
-- **Ícone oficial do Discord animado em Pixel-Art 2D TrueColor:** renderizado direto no terminal com blocos duplos (`▀`/`▄`/`█`) a partir do SVG oficial do Clyde, com piscadas naturais, olhadinha pro lado e piscadinha comemorativa ao concluir missões — usando **DEC Mode 2026** para zero flicker.
+- **Clyde 2D reativo com 4 estados animados (DEC Mode 2026 sem flicker):**
+  - 🔴 **Dormindo (`Discord fechado`):** ícone e borda ficam vermelhos com olhinhos fechados e `zZ` flutuando até você abrir o Discord.
+  - 🟣 **Online (`Discord aberto`):** Blurple clássico com piscadas naturais e olhadinha discreta pro lado.
+  - ⚡ **Modo Gamer (`Em atividade`):** Blurple elétrico + olhos verde-neon acompanhando o jogo + LED vivo e borda verde.
+  - 🏆 **Vitória (`Missão concluída`):** Verde esmeralda + olhinhos felizes `^ ^` + brilhos dourados nos cantos.
 - **Status do Discord ao vivo no banner:** detecta automaticamente se o `Discord.exe` (estável, PTB ou Canary) está aberto no Windows.
 - **Cronômetros ao vivo direto no PowerShell:** sem janelinha Tkinter separada — os processos rodam silenciosamente em segundo plano enquanto o painel exibe barras de progresso e contagem regressiva ao vivo, auto-organizados no próprio terminal.
 - **Alerta sonoro + notificação do Windows ao concluir:** quando algum cronômetro zerar (`00:00`), toca um aviso discreto e envia notificação nativa do Windows (configurável no menu).

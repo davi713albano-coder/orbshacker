@@ -5,26 +5,40 @@ import time
 from unittest.mock import patch
 
 from orbshacker import config
-from orbshacker.clyde_art import get_clyde_frame, get_clyde_frame_name
+from orbshacker.clyde_art import get_clyde_frame, get_clyde_frame_name, get_clyde_mood
 from orbshacker.discord_db import DiscordGamesDB
 from orbshacker.main import _parse_duration_input
 from orbshacker.system_utils import _sanitize_ps_string, is_discord_running
 
 
 def test_clyde_all_frames_have_exact_dimensions():
-    for name in ("open", "half", "closed", "look_right", "wink"):
+    all_frames = (
+        "open", "half", "closed", "look_right", "wink",
+        "sleep_1", "sleep_2", "sleep_3",
+        "gamer_center", "gamer_left", "gamer_right", "gamer_blink",
+        "victory_1", "victory_2",
+    )
+    for name in all_frames:
         art = get_clyde_frame(name, unicode_ok=True)
         lines = art.plain.splitlines()
         assert len(lines) == 12
         assert all(len(line) == 24 for line in lines)
 
 
-def test_clyde_frame_schedule():
-    assert get_clyde_frame_name(1.0) == "open"
-    assert get_clyde_frame_name(3.84) == "half"
-    assert get_clyde_frame_name(3.92) == "closed"
-    assert get_clyde_frame_name(7.50, has_completed=False) == "look_right"
-    assert get_clyde_frame_name(7.50, has_completed=True) == "wink"
+def test_clyde_moods_and_schedule():
+    assert get_clyde_mood(discord_running=False, is_playing=True) == "sleeping"
+    assert get_clyde_mood(discord_running=True, is_playing=False, has_completed=False) == "idle"
+    assert get_clyde_mood(discord_running=True, is_playing=True, has_completed=False) == "playing"
+    assert get_clyde_mood(discord_running=True, is_playing=False, has_completed=True) == "victory"
+
+    assert get_clyde_frame_name(1.0, discord_running=True) == "open"
+    assert get_clyde_frame_name(3.84, discord_running=True) == "half"
+    assert get_clyde_frame_name(3.92, discord_running=True) == "closed"
+    assert get_clyde_frame_name(7.50, discord_running=True) == "look_right"
+    assert get_clyde_frame_name(0.5, discord_running=False).startswith("sleep_")
+    assert get_clyde_frame_name(1.2, discord_running=True, is_playing=True) == "gamer_left"
+    assert get_clyde_frame_name(0.3, discord_running=True, has_completed=True) == "victory_1"
+    assert get_clyde_frame_name(1.0, discord_running=True, has_completed=True) == "victory_2"
 
 
 def test_parse_duration_input():

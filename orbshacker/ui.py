@@ -18,7 +18,7 @@ from rich.table import Table
 from rich.text import Text
 
 from . import config
-from .clyde_art import get_clyde_frame, get_clyde_frame_name
+from .clyde_art import get_clyde_frame, get_clyde_frame_name, get_clyde_mood
 
 # ── Paleta inspirada no Discord ───────────────────────────────────────────────
 BLURPLE       = "#5865F2"
@@ -181,8 +181,37 @@ def build_banner_panel(
     active_games: Sequence[str] | None = None,
     clyde_frame: str = "open",
     discord_running: bool | None = None,
+    has_completed: bool = False,
 ) -> Panel:
-    """Monta o painel principal com o ícone 2D do Discord e status ao vivo."""
+    """Monta o painel principal com o Clyde 2D interativo e tema sincronizado ao humor."""
+    running = list(active_games or [])
+    mood = get_clyde_mood(
+        discord_running=discord_running,
+        is_playing=bool(running),
+        has_completed=has_completed,
+    )
+
+    if mood == "sleeping":
+        border_color = DISCORD_RED
+        wordmark_accent = "#F07175"
+        badge_text = "  DORMINDO zZz"
+        badge_color = DISCORD_RED
+    elif mood == "victory":
+        border_color = DISCORD_GREEN
+        wordmark_accent = DISCORD_GOLD
+        badge_text = "  MISSÃO PRONTA!"
+        badge_color = DISCORD_GOLD
+    elif mood == "playing":
+        border_color = DISCORD_GREEN
+        wordmark_accent = DISCORD_GREEN
+        badge_text = "  EM ATIVIDADE"
+        badge_color = DISCORD_GREEN
+    else:
+        border_color = BLURPLE
+        wordmark_accent = BLURPLE_LIGHT
+        badge_text = f"  v{config.VERSION}"
+        badge_color = DISCORD_GREEN
+
     grid = Table.grid(padding=(0, 3))
     grid.add_column(justify="left", vertical="middle")
     grid.add_column(justify="left", vertical="middle")
@@ -190,26 +219,35 @@ def build_banner_panel(
     info = Text()
     if _supports_unicode():
         info.append("█▀█ █▀█ █▄▄ █▀ █ █ ▄▀█ █▀▀ █▄▀ █▀▀ █▀█\n", style=f"bold {TEXT_PRIMARY}")
-        info.append("█▄█ █▀▄ █▄█ ▄█ █▀█ █▀█ █▄▄ █ █ ██▄ █▀▄", style=f"bold {BLURPLE_LIGHT}")
-        info.append(f"  v{config.VERSION}\n", style=f"bold {DISCORD_GREEN}")
+        info.append("█▄█ █▀▄ █▄█ ▄█ █▀█ █▀█ █▄▄ █ █ ██▄ █▀▄", style=f"bold {wordmark_accent}")
+        info.append(f"{badge_text}\n", style=f"bold {badge_color}")
     else:
         info.append("ORBSHACKER", style=f"bold {TEXT_PRIMARY}")
-        info.append(f"  v{config.VERSION}\n", style=f"bold {BLURPLE_LIGHT}")
+        info.append(f"{badge_text}\n", style=f"bold {badge_color}")
     info.append("Simulador leve para Missões de Orbs do Discord\n", style=TEXT_MUTED)
     info.append("─" * 46 + "\n", style=BORDER_DIM)
 
     dot = "●" if _supports_unicode() else "*"
     warn = "▲" if _supports_unicode() else "!"
+    check = "✔" if _supports_unicode() else "OK"
 
-    # Status real do Discord no Windows
-    if discord_running is True:
+    # Status real do Discord / humor
+    if mood == "sleeping":
+        info.append(f"{warn} ", style=f"bold {DISCORD_RED}")
+        info.append("Discord:      ", style=TEXT_MUTED)
+        info.append("Fechado — Clyde dormindo zZz\n", style=f"bold {DISCORD_RED}")
+    elif mood == "victory":
+        info.append(f"{check} ", style=f"bold {DISCORD_GREEN}")
+        info.append("Status:       ", style=TEXT_MUTED)
+        info.append("Missão concluída! Resgate os Orbs\n", style=f"bold {DISCORD_GOLD}")
+    elif mood == "playing":
+        info.append(f"{dot} ", style=f"bold {DISCORD_GREEN}")
+        info.append("Discord:      ", style=TEXT_MUTED)
+        info.append("Aberto · Modo Gamer ativo\n", style=f"bold {DISCORD_GREEN}")
+    elif discord_running is True:
         info.append(f"{dot} ", style=f"bold {DISCORD_GREEN}")
         info.append("Discord:      ", style=TEXT_MUTED)
         info.append("Aberto e pronto\n", style=f"bold {DISCORD_GREEN}")
-    elif discord_running is False:
-        info.append(f"{warn} ", style=f"bold {DISCORD_GOLD}")
-        info.append("Discord:      ", style=TEXT_MUTED)
-        info.append("Fechado (abra para contar!)\n", style=f"bold {DISCORD_GOLD}")
 
     # Base de jogos
     if db_source:
@@ -223,7 +261,6 @@ def build_banner_panel(
         info.append("Conectando...\n", style=DISCORD_GOLD)
 
     # Jogos em execução
-    running = list(active_games or [])
     if running:
         preview = ", ".join(running[:2])
         if len(running) > 2:
@@ -239,7 +276,7 @@ def build_banner_panel(
     # Timer & auto-limpeza
     auto_label = "Ativada" if config.AUTO_DELETE else "Desativada"
     auto_color = DISCORD_GREEN if config.AUTO_DELETE else TEXT_MUTED
-    info.append(f"{dot} ", style=f"bold {BLURPLE_LIGHT}")
+    info.append(f"{dot} ", style=f"bold {wordmark_accent}")
     info.append("Timer:        ", style=TEXT_MUTED)
     info.append(config.format_timer_setting(), style=TEXT_PRIMARY)
     info.append(" · Limpeza: ", style=TEXT_MUTED)
@@ -247,15 +284,19 @@ def build_banner_panel(
 
     grid.add_row(_build_clyde_art(clyde_frame), info)
 
-    sub = (
-        f"[{DISCORD_GOLD}]Abra o Discord no PC para que a missão conte[/]"
-        if discord_running is False
-        else f"[{TEXT_MUTED}]Use ↑/↓ + Enter · cronômetros atualizam ao vivo[/]"
-    )
+    if mood == "sleeping":
+        sub = f"[{DISCORD_RED}]Abra o Discord no PC para acordar o Clyde e contar a missão![/]"
+    elif mood == "victory":
+        sub = f"[{DISCORD_GOLD}]Missão concluída! Já pode resgatar seus Orbs no Discord![/]"
+    elif mood == "playing":
+        sub = f"[{DISCORD_GREEN}]Jogando em segundo plano — cronômetro atualiza ao vivo[/]"
+    else:
+        sub = f"[{TEXT_MUTED}]Use ↑/↓ + Enter · cronômetros atualizam ao vivo[/]"
+
     return Panel(
         grid,
         box=box.ROUNDED,
-        border_style=BLURPLE,
+        border_style=border_color,
         padding=(0, 2),
         subtitle=sub,
         subtitle_align="right",
