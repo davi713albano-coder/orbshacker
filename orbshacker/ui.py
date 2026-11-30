@@ -523,10 +523,14 @@ def _render_selectable_table(
     title: str,
     columns: Sequence[str],
     rows: Sequence[Sequence[str]],
-    selected_idx: int,
+    visible_indices: Sequence[int],
+    selected_pos: int,
     checked: set[int],
     allow_multi: bool,
     subtitle: str | None = None,
+    can_filter: bool = False,
+    filter_active: bool = False,
+    filter_label: str = "Só Prontos",
 ) -> Panel:
     pointer = "❯" if _supports_unicode() else ">"
     chk_on = "[✓]" if _supports_unicode() else "[x]"
@@ -546,11 +550,12 @@ def _render_selectable_table(
     for col in columns:
         table.add_column(col, no_wrap=False)
 
-    for idx, row_vals in enumerate(rows):
-        is_sel = idx == selected_idx
-        is_chk = idx in checked
+    for pos, orig_idx in enumerate(visible_indices):
+        row_vals = rows[orig_idx]
+        is_sel = pos == selected_pos
+        is_chk = orig_idx in checked
         ptr_cell = Text(pointer if is_sel else " ", style=f"bold {BLURPLE_LIGHT}")
-        num_cell = Text(str(idx + 1), style=f"bold {BLURPLE_LIGHT}" if is_sel else TEXT_MUTED)
+        num_cell = Text(str(pos + 1), style=f"bold {BLURPLE_LIGHT}" if is_sel else TEXT_MUTED)
 
         styled_vals = [
             Text.from_markup(v) if ("[" in v and "]" in v) else Text(v, style=f"bold {TEXT_PRIMARY}" if is_sel else TEXT_PRIMARY)
@@ -568,15 +573,21 @@ def _render_selectable_table(
         row_cells.extend(styled_vals)
         table.add_row(*row_cells)
 
+    hint_parts = ["↑/↓ mover"]
     if allow_multi:
         count_txt = f" ({len(checked)} marcado(s))" if checked else ""
-        hint = f"↑/↓ mover · Espaço marcar vários{count_txt} · Enter iniciar · Esc voltar"
-    else:
-        hint = "↑/↓ mover · Enter escolher · Esc voltar"
+        hint_parts.append(f"Espaço marcar vários{count_txt}")
+    if can_filter:
+        hint_parts.append("F mostrar todos" if filter_active else f"F {filter_label.lower()}")
+    hint_parts.append("Enter iniciar" if allow_multi else "Enter escolher")
+    hint_parts.append("Esc voltar")
+    hint = " · ".join(hint_parts)
 
     title_str = f"[bold {TEXT_PRIMARY}]{title}[/]"
     if subtitle:
         title_str += f"  [{TEXT_MUTED}]{subtitle}[/]"
+    if can_filter and filter_active:
+        title_str += f"  [bold {DISCORD_GREEN}][{filter_label}: {len(visible_indices)}/{len(rows)}][/]"
 
     return Panel(
         table,
@@ -585,7 +596,7 @@ def _render_selectable_table(
         subtitle=f"[{TEXT_MUTED}]{hint}[/]",
         subtitle_align="left",
         box=box.ROUNDED,
-        border_style=BLURPLE,
+        border_style=DISCORD_GREEN if (can_filter and filter_active) else BLURPLE,
         padding=(0, 1),
     )
 
@@ -596,11 +607,25 @@ def select_from_table(
     rows: Sequence[Sequence[str]],
     allow_multi: bool = False,
     subtitle: str | None = None,
+    filter_mask: Sequence[bool] | None = None,
+    filter_label: str = "Só Prontos",
 ) -> list[int]:
-    """Seleção interativa com setas ↑/↓ (e Espaço para multi-seleção) em tabelas de busca.
-    Retorna lista de índices (0-based) escolhidos, ou [] se cancelado."""
+    """Seleção interativa com setas ↑/↓, Espaço (multi-seleção) e F (filtro rápido).
+    Retorna lista de índices originais (0-based) escolhidos, ou [] se cancelado."""
     if not rows:
         return []
+
+    can_filter = (
+        filter_mask is not None
+        and len(filter_mask) == len(rows)
+        and any(filter_mask)
+        and not all(filter_mask)
+    )
+
+    def _visible(active: bool) -> list[int]:
+        if active and can_filter and filter_mask is not None:
+            return [i for i, keep in enumerate(filter_mask) if keep]
+        return list(range(len(rows)))
 
     can_use_arrows = (
         sys.platform == "win32"
@@ -614,49 +639,55 @@ def select_from_table(
         try:
             import msvcrt
 
-            idx = 0
+            pos = 0
             checked: set[int] = set()
+            filter_active = False
+
+            def _frame() -> Panel:
+                vis = _visible(filter_active)
+                nonlocal pos
+                pos = pos % len(vis)
+                return _render_selectable_table(
+                    title, columns, rows, vis, pos, checked, allow_multi,
+                    subtitle=subtitle,
+                    can_filter=can_filter,
+                    filter_active=filter_active,
+                    filter_label=filter_label,
+                )
 
             with Live(
-                _render_selectable_table(title, columns, rows, idx, checked, allow_multi, subtitle),
+                _frame(),
                 console=console,
                 screen=True,
                 auto_refresh=False,
             ) as live:
-                _sync_live_update(
-                    live,
-                    _render_selectable_table(title, columns, rows, idx, checked, allow_multi, subtitle),
-                )
+                _sync_live_update(live, _frame())
                 while True:
                     ch = msvcrt.getwch()
+                    vis = _visible(filter_active)
 
                     if ch in ("\x00", "\xe0"):
                         code = msvcrt.getwch()
                         if code == "H":
-                            idx = (idx - 1) % len(rows)
+                            pos = (pos - 1) % len(vis)
                         elif code == "P":
-                            idx = (idx + 1) % len(rows)
-                        _sync_live_update(
-                            live,
-                            _render_selectable_table(title, columns, rows, idx, checked, allow_multi, subtitle),
-                        )
+                            pos = (pos + 1) % len(vis)
+                        _sync_live_update(live, _frame())
                         continue
 
                     if ch == " " and allow_multi:
-                        if idx in checked:
-                            checked.remove(idx)
+                        orig = vis[pos]
+                        if orig in checked:
+                            checked.remove(orig)
                         else:
-                            checked.add(idx)
-                        _sync_live_update(
-                            live,
-                            _render_selectable_table(title, columns, rows, idx, checked, allow_multi, subtitle),
-                        )
+                            checked.add(orig)
+                        _sync_live_update(live, _frame())
                         continue
 
                     if ch in ("\r", "\n"):
                         if allow_multi and checked:
                             return sorted(checked)
-                        return [idx]
+                        return [vis[pos]]
 
                     if ch == "\x03":
                         raise KeyboardInterrupt
@@ -665,25 +696,24 @@ def select_from_table(
                         return []
 
                     lower = ch.lower()
-                    if lower in ("w", "k"):
-                        idx = (idx - 1) % len(rows)
-                        _sync_live_update(
-                            live,
-                            _render_selectable_table(title, columns, rows, idx, checked, allow_multi, subtitle),
-                        )
+                    if lower == "f" and can_filter:
+                        filter_active = not filter_active
+                        pos = 0
+                        _sync_live_update(live, _frame())
+                    elif lower in ("w", "k"):
+                        pos = (pos - 1) % len(vis)
+                        _sync_live_update(live, _frame())
                     elif lower in ("s", "j"):
-                        idx = (idx + 1) % len(rows)
-                        _sync_live_update(
-                            live,
-                            _render_selectable_table(title, columns, rows, idx, checked, allow_multi, subtitle),
-                        )
+                        pos = (pos + 1) % len(vis)
+                        _sync_live_update(live, _frame())
         except KeyboardInterrupt:
             raise
         except Exception:
             pass
 
     # Fallback para terminais não interativos
-    console.print(_render_selectable_table(title, columns, rows, 0, set(), allow_multi, subtitle))
+    vis = _visible(False)
+    console.print(_render_selectable_table(title, columns, rows, vis, 0, set(), allow_multi, subtitle))
     hint = "ex: 1 ou 1,2,3 · vazio para voltar" if allow_multi else f"1-{len(rows)} · vazio para voltar"
     raw = prompt_text("Escolha o número", hint=hint)
     if not raw or raw.lower() in ("voltar", "back", "b"):

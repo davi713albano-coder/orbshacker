@@ -196,7 +196,11 @@ def _pick_discord_games(db: DiscordGamesDB, query: str) -> list[GameRecord]:
         time.sleep(1.1)
         return []
 
+    # Ordena de forma estável deixando jogos 'Pronto' sempre no topo
+    matches.sort(key=lambda g: 0 if db.get_win32_executable(g) is not None else 1)
+
     rows: list[list[str]] = []
+    ready_flags: list[bool] = []
     for game in matches:
         name = str(game.get("name", "Desconhecido"))
         aliases = game.get("aliases") or []
@@ -206,6 +210,7 @@ def _pick_discord_games(db: DiscordGamesDB, query: str) -> list[GameRecord]:
         if not alias_str:
             alias_str = "—"
         has_exe = db.get_win32_executable(game) is not None
+        ready_flags.append(has_exe)
         status = f"[bold {DISCORD_GREEN}]Pronto[/]" if has_exe else f"[{DISCORD_GOLD}]Manual[/]"
         rows.append([name, alias_str, status])
 
@@ -215,6 +220,8 @@ def _pick_discord_games(db: DiscordGamesDB, query: str) -> list[GameRecord]:
         rows=rows,
         allow_multi=True,
         subtitle=f"{len(matches)} encontrado(s)",
+        filter_mask=ready_flags,
+        filter_label="Só Prontos",
     )
     return [matches[i] for i in chosen_indices]
 
