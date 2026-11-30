@@ -57,13 +57,15 @@ def show_console() -> None:
 if __name__ == "__main__":
     if is_faked_game() or "--timer-mode" in sys.argv:
         from orbshacker.timer import run_timer
+        from orbshacker import config
         try:
             idx = sys.argv.index("--timer-mode")
             minutes = int(sys.argv[idx + 1])
+            extra_seconds = 0
         except (ValueError, IndexError):
-            from orbshacker import config
             minutes = config.TIMER_MINUTES
-        run_timer(minutes)
+            extra_seconds = config.TIMER_EXTRA_SECONDS
+        run_timer(minutes, extra_seconds=extra_seconds)
     else:
         show_console()
         from orbshacker.main import main

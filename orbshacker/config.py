@@ -26,7 +26,8 @@ def _get_default_json_content() -> str:
     content = {
         "CHOSEN_FOLDER": desktop_str,
         "AUTO_DELETE": False,
-        "TIMER_MINUTES": 15
+        "TIMER_MINUTES": 15,
+        "TIMER_EXTRA_SECONDS": 5,
     }
     return json.dumps(content, indent=2)
 
@@ -167,10 +168,10 @@ def _resolve_version() -> str:
 
 # ── App identity ──────────────────────────────────────────────────────────────
 VERSION   = _resolve_version()
-DEVELOPER = "Strykey / Daniel Pires / Pannenkoekisus"
+DEVELOPER = "Strykey / Daniel Pires / Pannenkoekisus (UI BR: davi713albano-coder)"
 
 # ── GitHub repo ───────────────────────────────────────────────────────────────
-GITHUB_REPO_OWNER = "DanielPires2000"
+GITHUB_REPO_OWNER = "davi713albano-coder"
 GITHUB_REPO_NAME  = "orbshacker"
 REPO_URL          = f"https://github.com/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}"
 
@@ -200,13 +201,25 @@ DISCORD_HEADERS = {
 }
 
 # ── UI / UX (user-editable via settings.py or settings.json) ──────────────────
-SLEEP_SHORT        = 1.0
-SLEEP_LONG         = 2.0
-FAKE_EXE_DIR       = sanitize_relative_path(_get("FAKE_EXE_DIR", "Win64"))
-MAX_SEARCH_RESULTS = 20
-AUTO_DELETE        = _get("AUTO_DELETE",        False)
-TIMER_MINUTES      = _get("TIMER_MINUTES",      15)
+SLEEP_SHORT         = 1.0
+SLEEP_LONG          = 2.0
+FAKE_EXE_DIR        = sanitize_relative_path(_get("FAKE_EXE_DIR", "Win64"))
+MAX_SEARCH_RESULTS  = 20
+AUTO_DELETE         = _get("AUTO_DELETE",         False)
+TIMER_MINUTES       = _get("TIMER_MINUTES",       15)
+TIMER_EXTRA_SECONDS = _get("TIMER_EXTRA_SECONDS", 5)
 STEAM_MANIFEST_PATH = _get("STEAM_MANIFEST_PATH", None)
+
+
+def get_timer_total_seconds() -> int:
+    """Retorna a duração total configurada em segundos (padrão: 15:05 = 905s)."""
+    return max(1, int(TIMER_MINUTES) * 60 + int(TIMER_EXTRA_SECONDS))
+
+
+def format_timer_setting() -> str:
+    """Formata a duração configurada como MM:SS (ex: 15:05)."""
+    m, s = divmod(get_timer_total_seconds(), 60)
+    return f"{m:02d}:{s:02d}"
 
 # Resolve CHOSEN_FOLDER as a Path object
 default_folder = str(Path.home() / "Desktop")
@@ -218,3 +231,23 @@ if isinstance(chosen_folder_val, str):
         CHOSEN_FOLDER = Path(chosen_folder_val)
 else:
     CHOSEN_FOLDER = chosen_folder_val
+
+
+def get_settings_json_path() -> Path:
+    """Return the path to settings.json for persisting user preferences."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).parent / "settings.json"
+    return Path(__file__).resolve().parents[1] / "settings.json"
+
+
+def save_user_settings() -> Path:
+    """Persist current CHOSEN_FOLDER, AUTO_DELETE, TIMER_MINUTES and TIMER_EXTRA_SECONDS."""
+    path = get_settings_json_path()
+    payload = {
+        "CHOSEN_FOLDER": str(CHOSEN_FOLDER).replace("\\", "/"),
+        "AUTO_DELETE": bool(AUTO_DELETE),
+        "TIMER_MINUTES": int(TIMER_MINUTES),
+        "TIMER_EXTRA_SECONDS": int(TIMER_EXTRA_SECONDS),
+    }
+    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return path

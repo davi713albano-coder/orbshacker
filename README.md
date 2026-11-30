@@ -1,206 +1,89 @@
 <div align="center">
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0a0a0a,60:0d1f0d,100:1a4a1a&height=200&section=header&text=orbshacker&fontSize=70&fontColor=4ade80&fontAlignY=55&animation=fadeIn" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:1e1f22,55:3c45a5,100:5865f2&height=200&section=header&text=orbshacker%20BR&fontSize=64&fontColor=ffffff&fontAlignY=55&animation=fadeIn" width="100%"/>
 
 <br/>
 
-[![Python](https://img.shields.io/badge/Python-3.7+-3572A5?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20Only-555555?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/DanielPires2000/orbshacker)
+[![Python](https://img.shields.io/badge/Python-3.8+-3572A5?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![Platform](https://img.shields.io/badge/Windows-Only-555555?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/davi713albano-coder/orbshacker)
 [![Discord](https://img.shields.io/badge/Discord-Game%20Spoofer-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com)
 [![License](https://img.shields.io/badge/License-GPL%20v3-c0392b?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](./LICENSE)
-[![Version](https://img.shields.io/github/v/release/DanielPires2000/orbshacker?style=for-the-badge&logo=semanticrelease&color=4ade80&logoColor=white)](https://github.com/DanielPires2000/orbshacker/releases)
 
 <br/>
 
-*Because who has time to install 500GB of games just for some orbs.*
+*Versão em Português (PT-BR) com interface moderna no PowerShell, cronômetros ao vivo e logo 2D do Discord.*
 
-<br/>
-
-[Get Started](#installation) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Steam Mode](#steam-quest-mode) &nbsp;·&nbsp; [Usage](#usage) &nbsp;·&nbsp; [Structure](#project-structure) &nbsp;·&nbsp; [Legal](#legal-notice)
+> **Créditos e origem:** Este repositório é um fork/versão aprimorada do projeto original [**strykey/orbshacker**](https://github.com/strykey/orbshacker) criado por **Strykey / Daniel Pires / Pannenkoekisus**, redistribuído sob a mesma licença **GPL v3**.
 
 </div>
 
-<br/>
+---
 
-<div align="center">
-<img width="340" alt="image" src="https://github.com/user-attachments/assets/1db237b0-2f57-428f-a004-d707f98a416e" style="border-radius: 16px"/>
-</div>
+## O que é o orbshacker?
 
-## What is this
+O **orbshacker** é uma ferramenta para Windows que simula processos de jogos para completar missões de **Orbs do Discord** (*Quests*) sem precisar baixar centenas de gigabytes de jogos.
 
-orbshacker is a Windows tool that creates fake game processes for Discord Orb quests without installing the actual games. It reads Discord's own public API to get the exact process names Discord expects, copies a base executable, renames it, and launches it in the background. Discord scans your process list, sees what it's looking for, and marks the quest as active.
+Ele consulta a API pública oficial do Discord para descobrir o nome exato do `.exe` esperado por cada jogo, cria uma cópia leve em segundo plano e mantém o processo rodando pelo tempo da missão (**padrão `15:05`**). O Discord lê a lista de processos do Windows, reconhece o jogo e contabiliza a missão normalmente.
 
-No client modification. No code injection. No suspicious network traffic. Just a process name sitting in your task list, which is all Discord ever checks.
+- Sem modificação no cliente do Discord.
+- Sem injeção de código e sem acesso à sua conta ou token.
+- Sem janelas popup espalhadas pela tela.
 
-> **Educational purposes only.** This tool is provided to study how Discord's game detection system works and to explore process manipulation techniques. Use at your own risk and in compliance with all applicable terms of service.
+---
 
-<br/>
+## Novidades desta versão BR
 
-## 🚨 Steam Quest Mode
+- **Interface moderna com `rich` em Português (PT-BR):** textos humanizados, cards arredondados, tabelas limpas e paleta inspirada no Discord (Blurple `#5865F2`).
+- **Ícone oficial do Discord em Pixel-Art 2D TrueColor:** renderizado direto no terminal com blocos duplos (`▀`/`▄`/`█`) a partir do SVG oficial do Clyde.
+- **Cronômetros ao vivo direto no PowerShell:** sem janelinha Tkinter separada — os processos rodam silenciosamente em segundo plano enquanto o painel exibe barras de progresso e contagem regressiva ao vivo, auto-organizados no próprio terminal.
+- **Duração padrão `15:05`:** 15 minutos e 5 segundos de margem para garantir 100% da missão (editável em `MM:SS` pelo menu).
+- **Navegação por setas (`↑`/`↓` + `Enter`) sem flicker:** também aceita digitar o número direto ou `Esc` para voltar.
+- **Menu de Configurações e Gerenciador de Jogos:** ligue/desligue a auto-limpeza (`AUTO_DELETE`), altere o tempo ou pasta de destino e encerre jogos ativos sem editar arquivos manualmente.
 
-Some games use a more advanced detection method. Discord doesn't just check the process name it also verifies that Steam has registered the game as downloading. Standard spoofing doesn't work for those. Steam Quest Mode does.
+---
 
-### How it works
+## Requisitos
 
-You search for the game by name directly inside the tool. The tool fetches the game's metadata from the SteamCMD public API install directory, executable path, depot info and retrieves your Steam ID automatically from the Windows registry. It generates a fake `appmanifest_<appid>.acf` file in your `steamapps/` folder, the exact file Steam creates when a download is in progress, with realistic values (`StateFlags 1026`, `LastOwner`, `StagedDepots`, etc.). The fake executable goes directly into `steamapps/common/<game>/`. Discord scans the folder, finds the manifest, sees the process running, and validates the quest. Cleans up after itself when you're done.
+- **Windows 10/11** (recomendado rodar no Windows Terminal ou PowerShell)
+- **Python 3.8+**
+- **Discord** aberto durante a execução
 
-**Supported:**
-`Any game requiring a Steam manifest` &nbsp; `Fully automatic, no manual AppID lookup` &nbsp; `Uses your real Steam ID` &nbsp; `Searches demos and full games separately` &nbsp; `Auto-cleanup on exit`
+---
 
-> **Tip:** If a quest targets a demo, search for `"Toxic Commando Demo"` instead of `"Toxic Commando"`. They have different AppIDs and the wrong one won't trigger the quest.
+## Instalação e Uso
 
-<br/>
-
-## Features
-
-**Automatic Game Detection** pulls the latest detectable game list from Discord's official API. Smart search lets you find games by name or abbreviation PUBG, LoL, CSGO. Auto-launch handles everything in the background.
-
-**Self-Executing Timer & Embedded Config** builds faked game processes (renamed copies of the spoofer executable) that directly run the countdown timer when double-clicked by the user, with custom durations and auto-delete settings embedded directly inside the binary. No console windows are allocated for the faked processes.
-
-**Automatic Self-Destruction (`AUTO_DELETE`)** cleans up all faked executables, parent folders, and generated Steam manifests in the background once the countdown timer finishes.
-
-**Multi-Game Support** lets you run multiple fake processes simultaneously, completing all orb quests at once. Launch a game, press Enter, pick another, repeat. Each process runs independently and Discord sees all of them.
-
-**Backup Database** falls back to a GitHub archive if Discord's API is unavailable, so the tool keeps working even when the primary source is down.
-
-**Manual Mode** supports custom executable names if you need to spoof something not in the database.
-
-**Beautiful Interface** is a colored terminal UI with loading animations, because plain text is boring.
-
-<br/>
-
-## Why this method works
-
-Discord's game detection reads your Windows process list. It sees `TslGame.exe` and assumes you're playing PUBG. There is no technical mechanism in place to verify whether that process is the actual game or a renamed executable. The name is all it checks.
-
-To detect this method, Discord would need kernel-level anti-cheat software comparable to Valorant's Vanguard deep system access, raised privacy concerns, a broken promise of being a lightweight chat app. That is not happening for cosmetic orb quests.
-
-**What this is not:** This tool does not inject code into Discord's console, modify client files, or send fake API requests. Those methods leave traces. Discord can detect when their JavaScript has been tampered with. Our approach leaves Discord's client completely untouched. The tool uses Discord's own public API to fetch the game list. No client modification. No integrity violations.
-
-<br/>
-
-## Requirements
-
-Python 3.7 or higher, Windows only. Internet connection for database fetching. Discord must be running the spoofer only works when Discord is active and scanning processes.
-
-<br/>
-
-## Installation
-
-```bash
-git clone https://github.com/DanielPires2000/orbshacker.git
+```powershell
+git clone https://github.com/davi713albano-coder/orbshacker.git
 cd orbshacker
 pip install -r requirements.txt
-```
-
-<br/>
-
-## Usage
-
-```bash
 python orbshacker.py
 ```
 
-Or via the package entry point:
+*(Também funciona com `python -m orbshacker`.)*
 
-```bash
-python -m orbshacker
-```
+### Passo a passo rápido
+1. Abra o **Discord** e aceite a missão (Quest) do jogo.
+2. Rode `python orbshacker.py`.
+3. Escolha **Buscar jogo no Discord**, procure o nome do jogo e confirme.
+4. O cronômetro de **`15:05`** começa a contar ao vivo direto no PowerShell — você pode iniciar vários jogos ao mesmo tempo e acompanhar todos no painel.
+5. Quando aparecer **`✔ Pronto!`** (`00:00`), resgate seus Orbs no Discord.
 
-### Menu options
+---
 
-`1` Search Discord database by name or abbreviation
+## Modos disponíveis
 
-`2` Manual mode, enter a custom executable name
+| Opção | Modo | Quando usar |
+| :---: | :--- | :--- |
+| `1` | **Buscar jogo no Discord** | Maioria das missões de jogos (usa a API oficial do Discord + backup GitHub). |
+| `2` | **Modo Steam Quest** | Jogos que exigem que a Steam reconheça o jogo (`appmanifest_<appid>.acf`). Para Demos, inclua `Demo` na busca. |
+| `3` | **Digitar `.exe` manualmente** | Quando o jogo não aparece na busca ou não tem `.exe` cadastrado. |
+| `4` | **Cronômetros e jogos ativos** | Encerrar um jogo específico, parar todos ou limpar concluídos. |
+| `5` | **Configurações** | Ajustar duração (`MM:SS`), ativar/desativar auto-limpeza e pasta de destino (`settings.json`). |
 
-`3` Steam special quest mode
+---
 
-`4` Credits and project info
+## Aviso Legal e Licença
 
-`5` Exit
+> **Apenas para fins educacionais.** Este software é fornecido para estudo do funcionamento da detecção de jogos do Discord. O uso indevido pode violar os Termos de Serviço do Discord. Use por sua conta e risco.
 
-### Completing all quests in 15 minutes
-
-Launch the tool. Select your first game. After the process is launched, press Enter to return to the main menu. Select another game. Repeat as many times as needed no need to open multiple windows. Every fake process runs in parallel. Discord detects all of them simultaneously. Wait 15 minutes. Close everything when done.
-
-<br/>
-
-## How it works
-
-The tool connects to Discord's official API (`/api/v9/applications/detectable`) to get the live game list. It extracts the exact process name Discord expects for each game. It copies the spoofer executable (or base Python interpreter in source mode) to the configured folder (defaults to `Desktop/Win64/`), renames it to match the game's executable name, and bakes the active configuration directly inside it.
-
-When the faked game executable runs, it acts as a standalone countdown timer with its settings embedded. When the countdown completes, it automatically triggers a background self-destruction script (if `AUTO_DELETE` is enabled) to delete the faked files and empty parent directories.
-
-Steam Quest Mode adds a layer: it generates a fake `appmanifest_<appid>.acf` in `steamapps/` and places the executable in `steamapps/common/<game>/`, satisfying Discord's additional manifest check for games like Marathon or Toxic Commando.
-
-<br/>
-
-## Project Structure
-
-```
-orbshacker/
-├── orbshacker.py          Main entry point
-├── orbshacker/
-│   ├── __init__.py        Version and author metadata
-│   ├── __main__.py        Package entry point, --timer-mode support
-│   ├── config.py          Centralized configuration with settings.py overrides
-│   ├── faker.py           Fake executable creation and launch logic
-│   ├── discord_db.py      Game database loading, search, and selection
-│   ├── steam.py           Steam registry helpers and manifest generation
-│   ├── updater.py         Auto-update from GitHub releases
-│   ├── net.py             HTTP helpers
-│   ├── ui.py              Terminal colors, animations, prompts
-│   └── errors.py          Custom exception hierarchy
-├── tests/                 pytest coverage for pure helpers
-├── settings.py            User-editable configuration
-├── requirements.txt
-└── .github/
-    └── workflows/
-        └── release.yml    PyInstaller build and GitHub Release automation
-```
-
-<br/>
-
-## Configuration
-
-User-editable values live in `settings.py` at the project root. The file is loaded at startup and overrides any default from `orbshacker/config.py`. Runtime preferences and API timeouts go there. The application version comes from the git tag used for the build and is not user-configurable; changing it manually would break update detection.
-
-<br/>
-
-## Auto-updater
-
-When a new version tag is pushed, GitHub Actions builds a standalone Windows executable using PyInstaller and publishes it as a GitHub Release. The tool checks for updates on launch, downloads the new binary, swaps it in place, and restarts automatically. No Python installation needed to run the distributed executable.
-
-<br/>
-
-## Legal Notice
-
-**Educational purposes only. No commercial use.**
-
-This tool is provided strictly for educational and research purposes to study how Discord's game detection system works and to explore process manipulation techniques. Commercial use, distribution, or sale is strictly prohibited.
-
-Users are solely responsible for compliance with all applicable laws, Discord's Terms of Service, and any other relevant agreements. The developers do not condone misuse and are not responsible for any consequences resulting from use of this software. No warranties or guarantees are provided. Use at your own risk.
-
-Misuse of this tool may violate Discord's Terms of Service.
-
-<br/>
-
-## License
-
-GPL v3. Attribution required. Modified versions must also be GPL v3. Source code must be provided with any distribution. Commercial use is strictly prohibited. See [LICENSE](./LICENSE) for full terms.
-
-<br/>
-
-<div align="center">
-
-made with questionable life choices by **Strykey**
-
-<br/>
-
-[![GitHub stars](https://img.shields.io/github/stars/DanielPires2000/orbshacker?style=for-the-badge&color=4ade80&labelColor=1a1a1a)](https://github.com/DanielPires2000/orbshacker/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/DanielPires2000/orbshacker?style=for-the-badge&color=4ade80&labelColor=1a1a1a)](https://github.com/DanielPires2000/orbshacker/network)
-
-<br/>
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:4ade80,40:0d1f0d,100:0a0a0a&height=120&section=footer" width="100%"/>
-
-</div>
+Distribuído sob a licença **GNU General Public License v3 (GPL v3)** — veja [LICENSE](./LICENSE).
+Código original © 2026 **Strykey / Daniel Pires / Pannenkoekisus** ([strykey/orbshacker](https://github.com/strykey/orbshacker)). Modificações da interface BR e painel ao vivo por **davi713albano-coder**.

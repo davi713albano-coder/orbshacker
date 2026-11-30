@@ -10,5 +10,6 @@ CHOSEN_FOLDER = Path.home() / "Desktop"
 # ── Automatically delete faked executables and processes on exit ──
 AUTO_DELETE = False
 
-# ── Timer duration (in minutes) – Discord quests normally require 15 minutes ──
+# ── Duração do cronômetro (padrão: 15:05) ──
 TIMER_MINUTES = 15
+TIMER_EXTRA_SECONDS = 5
