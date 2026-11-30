@@ -62,6 +62,8 @@ def main():
         "settings.py;.",
         "--collect-all",
         "orbshacker",
+        "--collect-submodules",
+        "rich._unicode_data",
         "orbshacker.py",
     ]
 

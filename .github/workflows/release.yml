@@ -45,23 +45,33 @@ jobs:
           VERSION="${{ steps.tag.outputs.TAG_NAME }}"
           printf 'VERSION = "%s"\n' "${VERSION#v}" > orbshacker/_version.py
 
+      - name: Run tests
+        run: pytest -q
+
       - name: Build executable
         run: |
-          pyinstaller --onefile --name orbshacker --noconsole --add-data "settings.py;." --collect-all orbshacker orbshacker.py
+          pyinstaller --onefile --name orbshacker --noconsole --add-data "settings.py;." --collect-all orbshacker --collect-submodules rich._unicode_data orbshacker.py
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2.6.1
         with:
           tag_name: ${{ steps.tag.outputs.TAG_NAME }}
-          name: Orbshacker ${{ steps.tag.outputs.TAG_NAME }}
+          name: Orbshacker BR ${{ steps.tag.outputs.TAG_NAME }}
           body: |
-            ## Orbshacker ${{ steps.tag.outputs.TAG_NAME }}
-            
-            ### Download
-            Download `orbshacker.exe` below and run it. No Python required!
-            
-            ### What's new
-            See the [commit log](https://github.com/${{ github.repository }}/commits/${{ steps.tag.outputs.TAG_NAME }}) for details.
+            ## Orbshacker BR ${{ steps.tag.outputs.TAG_NAME }}
+
+            ### Download (sem precisar instalar Python)
+            Baixe o `orbshacker.exe` abaixo e execute no Windows Terminal / PowerShell.
+
+            ### Novidades desta versão
+            - Interface em PT-BR com `rich`, ícone 2D animado do Discord (Clyde) e zero flicker (DEC Mode 2026)
+            - Cronômetros ao vivo direto no PowerShell (padrão `15:05`, sem janelas popup separadas)
+            - Detecção automática se o Discord está aberto no banner
+            - Alerta sonoro + notificação do Windows ao zerar uma missão
+            - Cache local de 24h da base de jogos para abertura instantânea
+            - Navegação por setas + seleção múltipla (`Espaço`) na busca + histórico de jogos recentes
+
+            Veja o [histórico de commits](https://github.com/${{ github.repository }}/commits/${{ steps.tag.outputs.TAG_NAME }}) para todos os detalhes.
           files: dist/orbshacker.exe
           draft: false
           prerelease: false

@@ -426,7 +426,8 @@ def manual_mode(faker: GameFaker) -> None:
 
     result = faker.create_fake_game(clean_name, game_name=Path(clean_name).stem)
     if result:
-        faker.launch_executable(result, game_name=Path(clean_name).stem)
+        if faker.launch_executable(result, game_name=Path(clean_name).stem):
+            config.record_recent_game(Path(clean_name).stem, clean_name, mode="manual")
         print_summary_card(
             "Tudo pronto!",
             [

@@ -23,11 +23,11 @@ from .ui import (
     print_boxed_title,
     print_error,
     print_info,
-    print_steam_table,
     print_success,
     print_summary_card,
     print_warning,
     prompt_text,
+    select_from_table,
 )
 from .net import fetch_json
 from .errors import NetworkError
@@ -251,7 +251,7 @@ def _resolve_steam_path() -> Path | None:
 
 
 def _pick_steam_game(query: str) -> SteamStoreItem | None:
-    """Search Steam and let the user choose a game."""
+    """Search Steam and let the user choose a game with arrow keys."""
     results = search_steam_games(query)
     if not results:
         print_error(f"Nenhum resultado encontrado na Steam para '{query}'.")
@@ -259,25 +259,17 @@ def _pick_steam_game(query: str) -> SteamStoreItem | None:
         time.sleep(1.0)
         return None
 
-    print_success(f"Encontrei {len(results)} resultado(s) na Steam:")
-    print_steam_table(results)
-
-    if len(results) == 1:
-        raw = prompt_text("Digite 1 para selecionar", hint="ou Enter para confirmar, 'voltar' para cancelar", default="1")
-    else:
-        raw = prompt_text(f"Escolha o número [1-{len(results)}]", hint="ou 'voltar' para cancelar")
-
-    if raw.lower() in ("voltar", "back", "b", ""):
+    rows = [[str(g.get("name", "Desconhecido")), str(g.get("id", "N/A"))] for g in results]
+    chosen = select_from_table(
+        title=f"Steam — '{query}'",
+        columns=["Jogo na Steam", "AppID"],
+        rows=rows,
+        allow_multi=False,
+        subtitle=f"{len(results)} resultado(s)",
+    )
+    if not chosen:
         return None
-    try:
-        idx = int(raw)
-        if not 1 <= idx <= len(results):
-            raise ValueError
-    except ValueError:
-        print_error("Seleção inválida.")
-        time.sleep(0.8)
-        return None
-    return results[idx - 1]
+    return results[chosen[0]]
 
 
 def _prompt_app_info_manually(appid: int) -> SteamAppInfo:

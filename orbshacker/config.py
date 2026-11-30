@@ -28,6 +28,7 @@ def _get_default_json_content() -> str:
         "AUTO_DELETE": False,
         "TIMER_MINUTES": 15,
         "TIMER_EXTRA_SECONDS": 5,
+        "NOTIFY_ON_COMPLETE": True,
     }
     return json.dumps(content, indent=2)
 
@@ -208,7 +209,15 @@ MAX_SEARCH_RESULTS  = 20
 AUTO_DELETE         = _get("AUTO_DELETE",         False)
 TIMER_MINUTES       = _get("TIMER_MINUTES",       15)
 TIMER_EXTRA_SECONDS = _get("TIMER_EXTRA_SECONDS", 5)
+NOTIFY_ON_COMPLETE  = _get("NOTIFY_ON_COMPLETE",  True)
 STEAM_MANIFEST_PATH = _get("STEAM_MANIFEST_PATH", None)
+
+# ── Local cache & recent history ──────────────────────────────────────────────
+CACHE_DIR               = Path.home() / ".orbshacker_cache"
+GAMES_CACHE_FILE        = CACHE_DIR / "discord_games.json"
+RECENT_GAMES_FILE       = CACHE_DIR / "recent_games.json"
+GAMES_CACHE_TTL_SECONDS = 24 * 60 * 60  # 24 horas
+MAX_RECENT_GAMES        = 10
 
 
 def get_timer_total_seconds() -> int:
@@ -241,13 +250,42 @@ def get_settings_json_path() -> Path:
 
 
 def save_user_settings() -> Path:
-    """Persist current CHOSEN_FOLDER, AUTO_DELETE, TIMER_MINUTES and TIMER_EXTRA_SECONDS."""
+    """Persist user preferences to settings.json."""
     path = get_settings_json_path()
     payload = {
         "CHOSEN_FOLDER": str(CHOSEN_FOLDER).replace("\\", "/"),
         "AUTO_DELETE": bool(AUTO_DELETE),
         "TIMER_MINUTES": int(TIMER_MINUTES),
         "TIMER_EXTRA_SECONDS": int(TIMER_EXTRA_SECONDS),
+        "NOTIFY_ON_COMPLETE": bool(NOTIFY_ON_COMPLETE),
     }
     path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     return path
+
+
+def load_recent_games() -> list[dict[str, str]]:
+    """Carrega histórico de jogos recentes salvos localmente."""
+    try:
+        if RECENT_GAMES_FILE.exists():
+            data = json.loads(RECENT_GAMES_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                return [item for item in data if isinstance(item, dict) and item.get("exe_name")]
+    except Exception:
+        pass
+    return []
+
+
+def record_recent_game(name: str, exe_name: str, mode: str = "discord") -> None:
+    """Registra um jogo iniciado no topo do histórico recente."""
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        items = load_recent_games()
+        items = [
+            it for it in items
+            if not (it.get("exe_name", "").lower() == exe_name.lower() and it.get("mode", "discord") == mode)
+        ]
+        items.insert(0, {"name": name, "exe_name": exe_name, "mode": mode})
+        items = items[:MAX_RECENT_GAMES]
+        RECENT_GAMES_FILE.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass

@@ -180,6 +180,7 @@ def build_banner_panel(
     total_games: int = 0,
     active_games: Sequence[str] | None = None,
     clyde_frame: str = "open",
+    discord_running: bool | None = None,
 ) -> Panel:
     """Monta o painel principal com o ícone 2D do Discord e status ao vivo."""
     grid = Table.grid(padding=(0, 3))
@@ -198,6 +199,17 @@ def build_banner_panel(
     info.append("─" * 46 + "\n", style=BORDER_DIM)
 
     dot = "●" if _supports_unicode() else "*"
+    warn = "▲" if _supports_unicode() else "!"
+
+    # Status real do Discord no Windows
+    if discord_running is True:
+        info.append(f"{dot} ", style=f"bold {DISCORD_GREEN}")
+        info.append("Discord:      ", style=TEXT_MUTED)
+        info.append("Aberto e pronto\n", style=f"bold {DISCORD_GREEN}")
+    elif discord_running is False:
+        info.append(f"{warn} ", style=f"bold {DISCORD_GOLD}")
+        info.append("Discord:      ", style=TEXT_MUTED)
+        info.append("Fechado (abra para contar!)\n", style=f"bold {DISCORD_GOLD}")
 
     # Base de jogos
     if db_source:
@@ -235,12 +247,17 @@ def build_banner_panel(
 
     grid.add_row(_build_clyde_art(clyde_frame), info)
 
+    sub = (
+        f"[{DISCORD_GOLD}]Abra o Discord no PC para que a missão conte[/]"
+        if discord_running is False
+        else f"[{TEXT_MUTED}]Use ↑/↓ + Enter · cronômetros atualizam ao vivo[/]"
+    )
     return Panel(
         grid,
         box=box.ROUNDED,
         border_style=BLURPLE,
         padding=(0, 2),
-        subtitle=f"[{TEXT_MUTED}]Discord precisa estar aberto para contar a missão[/]",
+        subtitle=sub,
         subtitle_align="right",
     )
 
@@ -249,9 +266,17 @@ def print_banner(
     db_source: str | None = None,
     total_games: int = 0,
     active_games: Sequence[str] | None = None,
+    discord_running: bool | None = None,
 ) -> None:
     """Exibe o banner principal com a arte 2D do Discord e status ao vivo."""
-    console.print(build_banner_panel(db_source=db_source, total_games=total_games, active_games=active_games))
+    console.print(
+        build_banner_panel(
+            db_source=db_source,
+            total_games=total_games,
+            active_games=active_games,
+            discord_running=discord_running,
+        )
+    )
 
 
 def _format_mmss(seconds: float) -> str:
@@ -451,6 +476,187 @@ def print_steam_table(results: Sequence[dict]) -> None:
     console.print()
     console.print(table)
     console.print()
+
+
+def _render_selectable_table(
+    title: str,
+    columns: Sequence[str],
+    rows: Sequence[Sequence[str]],
+    selected_idx: int,
+    checked: set[int],
+    allow_multi: bool,
+    subtitle: str | None = None,
+) -> Panel:
+    pointer = "❯" if _supports_unicode() else ">"
+    chk_on = "[✓]" if _supports_unicode() else "[x]"
+    chk_off = "[ ]"
+
+    table = Table(
+        box=None,
+        expand=True,
+        show_header=True,
+        header_style=f"bold {BLURPLE_LIGHT}",
+        padding=(0, 1),
+    )
+    table.add_column("", width=2, no_wrap=True)
+    if allow_multi:
+        table.add_column("", width=3, no_wrap=True)
+    table.add_column("#", style=TEXT_MUTED, justify="right", width=2, no_wrap=True)
+    for col in columns:
+        table.add_column(col, no_wrap=False)
+
+    for idx, row_vals in enumerate(rows):
+        is_sel = idx == selected_idx
+        is_chk = idx in checked
+        ptr_cell = Text(pointer if is_sel else " ", style=f"bold {BLURPLE_LIGHT}")
+        num_cell = Text(str(idx + 1), style=f"bold {BLURPLE_LIGHT}" if is_sel else TEXT_MUTED)
+
+        styled_vals = [
+            Text.from_markup(v) if ("[" in v and "]" in v) else Text(v, style=f"bold {TEXT_PRIMARY}" if is_sel else TEXT_PRIMARY)
+            for v in row_vals
+        ]
+        if is_sel and styled_vals:
+            styled_vals[0].stylize(f"bold {TEXT_PRIMARY}")
+
+        row_cells: list[RenderableType] = [ptr_cell]
+        if allow_multi:
+            row_cells.append(
+                Text(chk_on if is_chk else chk_off, style=f"bold {DISCORD_GREEN}" if is_chk else TEXT_MUTED)
+            )
+        row_cells.append(num_cell)
+        row_cells.extend(styled_vals)
+        table.add_row(*row_cells)
+
+    if allow_multi:
+        count_txt = f" ({len(checked)} marcado(s))" if checked else ""
+        hint = f"↑/↓ mover · Espaço marcar vários{count_txt} · Enter iniciar · Esc voltar"
+    else:
+        hint = "↑/↓ mover · Enter escolher · Esc voltar"
+
+    title_str = f"[bold {TEXT_PRIMARY}]{title}[/]"
+    if subtitle:
+        title_str += f"  [{TEXT_MUTED}]{subtitle}[/]"
+
+    return Panel(
+        table,
+        title=title_str,
+        title_align="left",
+        subtitle=f"[{TEXT_MUTED}]{hint}[/]",
+        subtitle_align="left",
+        box=box.ROUNDED,
+        border_style=BLURPLE,
+        padding=(0, 1),
+    )
+
+
+def select_from_table(
+    title: str,
+    columns: Sequence[str],
+    rows: Sequence[Sequence[str]],
+    allow_multi: bool = False,
+    subtitle: str | None = None,
+) -> list[int]:
+    """Seleção interativa com setas ↑/↓ (e Espaço para multi-seleção) em tabelas de busca.
+    Retorna lista de índices (0-based) escolhidos, ou [] se cancelado."""
+    if not rows:
+        return []
+
+    can_use_arrows = (
+        sys.platform == "win32"
+        and sys.stdin is not None
+        and sys.stdin.isatty()
+        and sys.stdout is not None
+        and sys.stdout.isatty()
+    )
+
+    if can_use_arrows:
+        try:
+            import msvcrt
+
+            idx = 0
+            checked: set[int] = set()
+
+            with Live(
+                _render_selectable_table(title, columns, rows, idx, checked, allow_multi, subtitle),
+                console=console,
+                screen=True,
+                auto_refresh=False,
+            ) as live:
+                _sync_live_update(
+                    live,
+                    _render_selectable_table(title, columns, rows, idx, checked, allow_multi, subtitle),
+                )
+                while True:
+                    ch = msvcrt.getwch()
+
+                    if ch in ("\x00", "\xe0"):
+                        code = msvcrt.getwch()
+                        if code == "H":
+                            idx = (idx - 1) % len(rows)
+                        elif code == "P":
+                            idx = (idx + 1) % len(rows)
+                        _sync_live_update(
+                            live,
+                            _render_selectable_table(title, columns, rows, idx, checked, allow_multi, subtitle),
+                        )
+                        continue
+
+                    if ch == " " and allow_multi:
+                        if idx in checked:
+                            checked.remove(idx)
+                        else:
+                            checked.add(idx)
+                        _sync_live_update(
+                            live,
+                            _render_selectable_table(title, columns, rows, idx, checked, allow_multi, subtitle),
+                        )
+                        continue
+
+                    if ch in ("\r", "\n"):
+                        if allow_multi and checked:
+                            return sorted(checked)
+                        return [idx]
+
+                    if ch == "\x03":
+                        raise KeyboardInterrupt
+
+                    if ch == "\x1b":
+                        return []
+
+                    lower = ch.lower()
+                    if lower in ("w", "k"):
+                        idx = (idx - 1) % len(rows)
+                        _sync_live_update(
+                            live,
+                            _render_selectable_table(title, columns, rows, idx, checked, allow_multi, subtitle),
+                        )
+                    elif lower in ("s", "j"):
+                        idx = (idx + 1) % len(rows)
+                        _sync_live_update(
+                            live,
+                            _render_selectable_table(title, columns, rows, idx, checked, allow_multi, subtitle),
+                        )
+        except KeyboardInterrupt:
+            raise
+        except Exception:
+            pass
+
+    # Fallback para terminais não interativos
+    console.print(_render_selectable_table(title, columns, rows, 0, set(), allow_multi, subtitle))
+    hint = "ex: 1 ou 1,2,3 · vazio para voltar" if allow_multi else f"1-{len(rows)} · vazio para voltar"
+    raw = prompt_text("Escolha o número", hint=hint)
+    if not raw or raw.lower() in ("voltar", "back", "b"):
+        return []
+    result: list[int] = []
+    tokens = [p.strip() for p in raw.replace(" ", ",").split(",") if p.strip()]
+    for tok in tokens:
+        if tok.isdigit():
+            n = int(tok)
+            if 1 <= n <= len(rows) and (n - 1) not in result:
+                result.append(n - 1)
+                if not allow_multi:
+                    break
+    return result
 
 
 def _render_menu_panel(

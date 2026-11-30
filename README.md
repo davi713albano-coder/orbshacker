@@ -38,22 +38,29 @@ Ele consulta a API pública oficial do Discord para descobrir o nome exato do `.
 
 - **Interface moderna com `rich` em Português (PT-BR):** textos humanizados, cards arredondados, tabelas limpas e paleta inspirada no Discord (Blurple `#5865F2`).
 - **Ícone oficial do Discord animado em Pixel-Art 2D TrueColor:** renderizado direto no terminal com blocos duplos (`▀`/`▄`/`█`) a partir do SVG oficial do Clyde, com piscadas naturais, olhadinha pro lado e piscadinha comemorativa ao concluir missões — usando **DEC Mode 2026** para zero flicker.
+- **Status do Discord ao vivo no banner:** detecta automaticamente se o `Discord.exe` (estável, PTB ou Canary) está aberto no Windows.
 - **Cronômetros ao vivo direto no PowerShell:** sem janelinha Tkinter separada — os processos rodam silenciosamente em segundo plano enquanto o painel exibe barras de progresso e contagem regressiva ao vivo, auto-organizados no próprio terminal.
-- **Duração padrão `15:05`:** 15 minutos e 5 segundos de margem para garantir 100% da missão (editável em `MM:SS` pelo menu).
-- **Navegação por setas (`↑`/`↓` + `Enter`) sem flicker:** também aceita digitar o número direto ou `Esc` para voltar.
-- **Menu de Configurações e Gerenciador de Jogos:** ligue/desligue a auto-limpeza (`AUTO_DELETE`), altere o tempo ou pasta de destino e encerre jogos ativos sem editar arquivos manualmente.
+- **Alerta sonoro + notificação do Windows ao concluir:** quando algum cronômetro zerar (`00:00`), toca um aviso discreto e envia notificação nativa do Windows (configurável no menu).
+- **Cache local de 24h da base de jogos:** abre instantaneamente sem precisar baixar os 25 mil jogos toda vez (com botão para atualizar quando quiser).
+- **Navegação por setas + seleção múltipla + Jogos Recentes:** use `↑`/`↓` nos menus e resultados da busca, marque **vários jogos de uma vez com `Espaço`** e repita jogos recentes com 1 clique.
+- **Duração padrão `15:05`:** 15 minutos e 5 segundos de margem para garantir 100% da missão (editável em `MM:SS` pelo menu **Configurações**).
 
 ---
 
 ## Requisitos
 
 - **Windows 10/11** (recomendado rodar no Windows Terminal ou PowerShell)
-- **Python 3.8+**
+- **Python 3.8+** *(opcional se baixar o `.exe` pronto nas Releases)*
 - **Discord** aberto durante a execução
 
 ---
 
 ## Instalação e Uso
+
+### Opção 1 — Executável pronto (sem instalar Python)
+Baixe o `orbshacker.exe` mais recente na aba [**Releases**](https://github.com/davi713albano-coder/orbshacker/releases/latest) e execute.
+
+### Opção 2 — Rodar pelo código-fonte (recomendado)
 
 ```powershell
 git clone https://github.com/davi713albano-coder/orbshacker.git
@@ -66,10 +73,10 @@ python orbshacker.py
 
 ### Passo a passo rápido
 1. Abra o **Discord** e aceite a missão (Quest) do jogo.
-2. Rode `python orbshacker.py`.
-3. Escolha **Buscar jogo no Discord**, procure o nome do jogo e confirme.
-4. O cronômetro de **`15:05`** começa a contar ao vivo direto no PowerShell — você pode iniciar vários jogos ao mesmo tempo e acompanhar todos no painel.
-5. Quando aparecer **`✔ Pronto!`** (`00:00`), resgate seus Orbs no Discord.
+2. Rode `python orbshacker.py` (o banner já confirma `● Discord: Aberto e pronto`).
+3. Escolha **Buscar jogo no Discord**, procure o jogo, navegue com `↑`/`↓` (ou marque vários com `Espaço`) e aperte `Enter`.
+4. O cronômetro de **`15:05`** começa a contar ao vivo direto no PowerShell.
+5. Quando aparecer **`✔ Pronto!`** (`00:00`) e tocar a notificação do Windows, resgate seus Orbs no Discord.
 
 ---
 
@@ -77,11 +84,12 @@ python orbshacker.py
 
 | Opção | Modo | Quando usar |
 | :---: | :--- | :--- |
-| `1` | **Buscar jogo no Discord** | Maioria das missões de jogos (usa a API oficial do Discord + backup GitHub). |
-| `2` | **Modo Steam Quest** | Jogos que exigem que a Steam reconheça o jogo (`appmanifest_<appid>.acf`). Para Demos, inclua `Demo` na busca. |
-| `3` | **Digitar `.exe` manualmente** | Quando o jogo não aparece na busca ou não tem `.exe` cadastrado. |
-| `4` | **Cronômetros e jogos ativos** | Encerrar um jogo específico, parar todos ou limpar concluídos. |
-| `5` | **Configurações** | Ajustar duração (`MM:SS`), ativar/desativar auto-limpeza e pasta de destino (`settings.json`). |
+| `1` | **Buscar jogo no Discord** | Maioria das missões — setas `↑`/`↓` + `Espaço` para iniciar vários jogos juntos. |
+| `2` | **Jogos recentes** | Repete seus últimos jogos iniciados com 1 clique (também aceita `Espaço` p/ vários). |
+| `3` | **Modo Steam Quest** | Jogos que exigem que a Steam reconheça o jogo (`appmanifest_<appid>.acf`). Para Demos, inclua `Demo` na busca. |
+| `4` | **Digitar `.exe` manualmente** | Quando o jogo não aparece na busca ou não tem `.exe` cadastrado. |
+| `5` | **Cronômetros e jogos ativos** | Encerrar um jogo específico, parar todos ou limpar concluídos. |
+| `6` | **Configurações** | Ajustar duração (`MM:SS`), alertas, auto-limpeza, pasta e atualizar cache do Discord. |
 
 ---
 
