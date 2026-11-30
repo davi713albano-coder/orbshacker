@@ -29,27 +29,35 @@ def is_faked_game() -> bool:
     """Check if the currently running executable/script is a faked game copy."""
     if getattr(sys, "frozen", False):
         name = Path(sys.executable).name.lower()
-        return name != "orbshacker.exe"
+        # Accept orbshacker.exe, orbshacker(1).exe, orbshacker-v2.3.1.exe, etc. as the main app
+        return not name.startswith("orbshacker")
     else:
         name = Path(sys.argv[0]).name.lower()
         return name not in ("orbshacker.py", "__main__.py") and "pytest" not in name
 
+
 def show_console() -> None:
-    """Allocate and show a Windows console window if running on Windows."""
+    """Allocate and show a Windows console window with UTF-8 & VT100 enabled."""
     if sys.platform == "win32":
         try:
             import ctypes
-            # Only allocate a console if we don't have one already
-            if not ctypes.windll.kernel32.GetConsoleWindow():
-                # Try to attach to parent console first
-                if not ctypes.windll.kernel32.AttachConsole(-1):
-                    # Otherwise, allocate a new console window
-                    ctypes.windll.kernel32.AllocConsole()
-                
+            kernel32 = ctypes.windll.kernel32
+            if not kernel32.GetConsoleWindow():
+                if not kernel32.AttachConsole(-1):
+                    kernel32.AllocConsole()
+
+                # Force UTF-8 code page and friendly title for double-clicked .exe
+                try:
+                    kernel32.SetConsoleOutputCP(65001)
+                    kernel32.SetConsoleCP(65001)
+                    kernel32.SetConsoleTitleW("Orbshacker BR")
+                except Exception:
+                    pass
+
                 # Reopen standard streams
-                sys.stdout = open("CONOUT$", "w", encoding="utf-8")
-                sys.stderr = open("CONOUT$", "w", encoding="utf-8")
-                sys.stdin = open("CONIN$", "r", encoding="utf-8")
+                sys.stdout = open("CONOUT$", "w", encoding="utf-8", errors="replace")
+                sys.stderr = open("CONOUT$", "w", encoding="utf-8", errors="replace")
+                sys.stdin = open("CONIN$", "r", encoding="utf-8", errors="replace")
         except Exception:
             pass
 
