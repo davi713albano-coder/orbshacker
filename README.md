@@ -16,7 +16,7 @@
 
 <br/>
 
-<img src="./assets/preview.jpg" alt="Preview da interface do Orbshacker BR no Windows PowerShell" width="760"/>
+<img src="./assets/preview.gif" alt="Preview animado da interface do Orbshacker BR no Windows PowerShell" width="760"/>
 
 </div>
 
