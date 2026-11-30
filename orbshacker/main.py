@@ -11,6 +11,7 @@ from pathlib import Path
 from rich.console import Group
 
 from . import config
+from .clyde_art import get_clyde_frame_name
 from .discord_db import DiscordGamesDB, database_mode
 from .errors import DatabaseLoadError
 from .faker import GameFaker, manual_mode
@@ -205,19 +206,27 @@ def main() -> None:
         sys.exit(1)
 
     faker = GameFaker()
+    anim_start = time.monotonic()
 
     try:
         while True:
             try:
                 clear_screen()
 
+                def _current_clyde_frame() -> str:
+                    has_done = any(s["done"] for s in faker.get_all_sessions())
+                    return get_clyde_frame_name(time.monotonic() - anim_start, has_completed=has_done)
+
                 def _build_main_header():
                     sessions = faker.get_all_sessions()
                     active_names = [s["name"] for s in sessions if s["running"]]
+                    has_done = any(s["done"] for s in sessions)
+                    frame = get_clyde_frame_name(time.monotonic() - anim_start, has_completed=has_done)
                     banner = build_banner_panel(
                         db_source=db.source,
                         total_games=len(db.games),
                         active_games=active_names,
+                        clyde_frame=frame,
                     )
                     timers = build_timers_panel(sessions)
                     if timers is not None:
@@ -252,6 +261,7 @@ def main() -> None:
                     options_fn=_build_main_options,
                     header_fn=_build_main_header,
                     should_tick_fn=lambda: bool(faker.get_active_sessions()),
+                    frame_state_fn=_current_clyde_frame,
                 )
 
                 if choice == "1":

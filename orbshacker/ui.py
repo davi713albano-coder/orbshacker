@@ -18,6 +18,7 @@ from rich.table import Table
 from rich.text import Text
 
 from . import config
+from .clyde_art import get_clyde_frame, get_clyde_frame_name
 
 # ── Paleta inspirada no Discord ───────────────────────────────────────────────
 BLURPLE       = "#5865F2"
@@ -66,101 +67,27 @@ def _supports_unicode() -> bool:
     return "utf" in encoding or _TRUECOLOR_OK
 
 
-# ── Ícone oficial do Discord em Pixel Art 2D TrueColor (24×24 → 12 linhas) ────
-# Rasterizado direto do SVG oficial do Clyde (viewBox 0 0 127.14 96.36) com
-# anti-aliasing e renderizado com blocos duplos (▀/▄/█) 1:1 no terminal.
-_DISCORD_ICON_PALETTE: dict[str, str | None] = {
-    " ": None,
-    ".": "#6874fc", ",": "#6672fa", ":": "#6571f9", ";": "#646ff8",
-    "+": "#626ef7", "=": "#737ef8", "*": "#717cf8", "#": "#616df6",
-    "%": "#7782f7", "@": "#b2b8fb", "0": "#e9eafe", "1": "#ffffff",
-    "2": "#d3d6fc", "3": "#959df9", "4": "#9ca4f9", "5": "#b5bbfb",
-    "6": "#606bf5", "7": "#6f79f6", "8": "#f5f6fe", "9": "#5e6af4",
-    "A": "#c3c7fb", "B": "#5d68f2", "C": "#747df4", "D": "#fcfdff",
-    "E": "#5c67f1", "F": "#b5baf9", "G": "#5a66f0", "H": "#edeefd",
-    "I": "#e5e7fd", "J": "#f5f5fe", "K": "#5964ef", "L": "#7881f2",
-    "M": "#acb2f7", "N": "#636ef0", "O": "#e2e4fc", "P": "#5863ee",
-    "Q": "#979ef4", "R": "#6d76f0", "S": "#acb1f6", "T": "#aeb3f7",
-    "U": "#5761ed", "V": "#abb0f6", "W": "#848bf2", "X": "#c3c6f9",
-    "Y": "#5560ec", "Z": "#bfc3f8", "a": "#eff0fd", "b": "#9da3f4",
-    "c": "#b5b9f7", "d": "#9aa1f4", "e": "#bdc1f8", "f": "#545feb",
-    "g": "#535de9", "h": "#acb1f4", "i": "#f7f7fe", "j": "#c9ccf8",
-    "k": "#fcfcff", "l": "#515ce8", "m": "#5661e9", "n": "#adb3f4",
-    "o": "#fafafe", "p": "#d9dbfa", "q": "#747ded", "r": "#878fef",
-    "s": "#a5abf3", "t": "#bbbff6", "u": "#505ae7", "v": "#6971ea",
-    "w": "#b8bcf5", "x": "#e4e5fb", "y": "#535de7", "z": "#4f59e6",
-    "!": "#5761e7", "$": "#626be9", "&": "#4d58e5", "(": "#4c56e4",
-    ")": "#4b55e3", "-": "#4a54e2",
-}
-
-_DISCORD_ICON_MAP: tuple[str, ...] = (
-    "    ................    ",
-    "  ,,,,,,,,,,,,,,,,,,,,  ",
-    " :::::::::::::::::::::: ",
-    " ;;;;;;;;;;;;;;;;;;;;;; ",
-    "++++++++=*++++*=++++++++",
-    "#####%@01234432105%#####",
-    "666678111111111111876666",
-    "9999A11111111111111A9999",
-    "BBBCD11111111111111DCBBB",
-    "EEEF1111111111111111FEEE",
-    "GGGH1111IJ1111JI1111HGGG",
-    "KKL1111MKNO11ONKM1111LKK",
-    "PPQ1111RPPS11TPPR1111QPP",
-    "UUV1111WUUX11XUUW1111VUU",
-    "YYZ1111abc1111cda1111eYY",
-    "ffZ111111111111111111Zff",
-    "ggh111ijk111111kji111hgg",
-    "llmno11pqrsttsrqp11knmll",
-    "uuuuvwixyuuuuuuyxiwvuuuu",
-    "zzzzzz!$zzzzzzzz$!zzzzzz",
-    " &&&&&&&&&&&&&&&&&&&&&& ",
-    " (((((((((((((((((((((( ",
-    "  ))))))))))))))))))))  ",
-    "    ----------------    ",
-)
-
-_CLYDE_ASCII_LINES = [
-    ("    .--------------.    ", BLURPLE),
-    ("  .'                '.  ", BLURPLE),
-    (" /    ___      ___    \\ ", BLURPLE),
-    ("|    ( O )    ( O )    |", BLURPLE),
-    ("|                      |", BLURPLE),
-    (" \\    '----------'    / ", BLURPLE),
-    ("  '.   ''      ''   .'  ", BLURPLE),
-    ("    ''            ''    ", BLURPLE_LIGHT),
-]
+# ── Ícone animado oficial do Discord (Clyde 24×24 TrueColor) ─────────────────
+_DEC_SYNC_START = "\x1b[?2026h"
+_DEC_SYNC_END   = "\x1b[?2026l"
 
 
-def _build_clyde_art() -> Text:
-    """Renderiza o ícone oficial do Discord em pixel-art 2D com blocos duplos (▀/▄/█)."""
-    art = Text()
-    if _supports_unicode():
-        rows = _DISCORD_ICON_MAP
-        for y in range(0, len(rows), 2):
-            top_row = rows[y]
-            bot_row = rows[y + 1] if y + 1 < len(rows) else " " * len(top_row)
-            for top_ch, bot_ch in zip(top_row, bot_row):
-                top_col = _DISCORD_ICON_PALETTE.get(top_ch)
-                bot_col = _DISCORD_ICON_PALETTE.get(bot_ch)
-                if top_col is None and bot_col is None:
-                    art.append(" ")
-                elif top_col is not None and bot_col is None:
-                    art.append("▀", style=top_col)
-                elif top_col is None and bot_col is not None:
-                    art.append("▄", style=bot_col)
-                elif top_col == bot_col:
-                    art.append("█", style=top_col)
-                else:
-                    art.append("▀", style=f"{top_col} on {bot_col}")
-            if y + 2 < len(rows):
-                art.append("\n")
-    else:
-        for idx, (line, color) in enumerate(_CLYDE_ASCII_LINES):
-            art.append(line, style=f"bold {color}")
-            if idx < len(_CLYDE_ASCII_LINES) - 1:
-                art.append("\n")
-    return art
+def _sync_live_update(live: Live, renderable: RenderableType) -> None:
+    """Atualiza o Rich Live de forma atômica (DEC Mode 2026) para zero flicker."""
+    try:
+        console.file.write(_DEC_SYNC_START)
+        live.update(renderable, refresh=True)
+    finally:
+        try:
+            console.file.write(_DEC_SYNC_END)
+            console.file.flush()
+        except Exception:
+            pass
+
+
+def _build_clyde_art(frame: str = "open") -> Text:
+    """Retorna o frame pré-renderizado e cacheado do ícone oficial do Discord."""
+    return get_clyde_frame(frame=frame, unicode_ok=_supports_unicode())
 
 
 # ── Compatibilidade com códigos ANSI antigos ──────────────────────────────────
@@ -252,6 +179,7 @@ def build_banner_panel(
     db_source: str | None = None,
     total_games: int = 0,
     active_games: Sequence[str] | None = None,
+    clyde_frame: str = "open",
 ) -> Panel:
     """Monta o painel principal com o ícone 2D do Discord e status ao vivo."""
     grid = Table.grid(padding=(0, 3))
@@ -305,7 +233,7 @@ def build_banner_panel(
     info.append(" · Limpeza: ", style=TEXT_MUTED)
     info.append(auto_label, style=auto_color)
 
-    grid.add_row(_build_clyde_art(), info)
+    grid.add_row(_build_clyde_art(clyde_frame), info)
 
     return Panel(
         grid,
@@ -666,9 +594,10 @@ def select_menu_live(
     subtitle: str | None = None,
     allow_back: bool = False,
     should_tick_fn: Callable[[], bool] | None = None,
+    frame_state_fn: Callable[[], str] | None = None,
 ) -> str | None:
-    """Menu interativo sem flicker (screen=True + auto_refresh=False),
-    redesenhando apenas quando uma tecla é pressionada ou a cada 1s com timer ativo."""
+    """Menu interativo sem flicker (screen=True + auto_refresh=False + DEC Mode 2026),
+    redesenhando apenas em tecla, transição de frame do Clyde ou tick de 1s de cronômetro."""
     can_use_arrows = (
         sys.platform == "win32"
         and sys.stdin is not None
@@ -693,13 +622,14 @@ def select_menu_live(
 
             last_sec = int(time.monotonic())
             was_running = bool(should_tick_fn()) if should_tick_fn is not None else True
+            last_anim = frame_state_fn() if frame_state_fn is not None else None
             with Live(
                 _build_frame(),
                 console=console,
                 screen=True,
                 auto_refresh=False,
             ) as live:
-                live.refresh()
+                _sync_live_update(live, _build_frame())
                 while True:
                     if msvcrt.kbhit():
                         ch = msvcrt.getwch()
@@ -713,7 +643,7 @@ def select_menu_live(
                                     idx = (idx - 1) % len(opts)
                                 elif code == "P":
                                     idx = (idx + 1) % len(opts)
-                            live.update(_build_frame(), refresh=True)
+                            _sync_live_update(live, _build_frame())
                             last_sec = int(time.monotonic())
                             continue
 
@@ -731,23 +661,38 @@ def select_menu_live(
                         lower = ch.lower()
                         if lower in ("w", "k") and opts:
                             idx = (idx - 1) % len(opts)
-                            live.update(_build_frame(), refresh=True)
+                            _sync_live_update(live, _build_frame())
                             last_sec = int(time.monotonic())
                         elif lower in ("s", "j") and opts:
                             idx = (idx + 1) % len(opts)
-                            live.update(_build_frame(), refresh=True)
+                            _sync_live_update(live, _build_frame())
                             last_sec = int(time.monotonic())
                         elif lower in key_map:
                             return key_map[lower]
                     else:
-                        cur_sec = int(time.monotonic())
+                        needs_redraw = False
+                        now_mono = time.monotonic()
+
+                        # 1. Verifica se o frame da animação do Clyde mudou
+                        if frame_state_fn is not None:
+                            cur_anim = frame_state_fn()
+                            if cur_anim != last_anim:
+                                last_anim = cur_anim
+                                needs_redraw = True
+
+                        # 2. Verifica se passou 1 segundo com cronômetro rodando
+                        cur_sec = int(now_mono)
                         if cur_sec != last_sec:
                             last_sec = cur_sec
                             is_running = bool(should_tick_fn()) if should_tick_fn is not None else True
                             if is_running or was_running:
-                                live.update(_build_frame(), refresh=True)
+                                needs_redraw = True
                             was_running = is_running
-                        time.sleep(0.05)
+
+                        if needs_redraw:
+                            _sync_live_update(live, _build_frame())
+
+                        time.sleep(0.03)
         except KeyboardInterrupt:
             raise
         except Exception:

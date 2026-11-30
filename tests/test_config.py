@@ -13,9 +13,11 @@ from orbshacker.config import _load_settings
 from orbshacker.faker import GameFaker
 
 
-def test_load_settings_fallback_in_dev():
+def test_load_settings_fallback_in_dev(tmp_path):
     # In normal dev mode (not frozen), if settings.json does not exist, it falls back to importing settings.py
-    with patch("builtins.__import__") as mock_import:
+    fake_config_file = tmp_path / "orbshacker" / "config.py"
+    with patch("orbshacker.config.__file__", str(fake_config_file)), \
+         patch("builtins.__import__") as mock_import:
         _load_settings()
         called_modules = [args[0] for args, _ in mock_import.call_args_list if args]
         assert "settings" in called_modules

@@ -37,7 +37,7 @@ Ele consulta a API pública oficial do Discord para descobrir o nome exato do `.
 ## Novidades desta versão BR
 
 - **Interface moderna com `rich` em Português (PT-BR):** textos humanizados, cards arredondados, tabelas limpas e paleta inspirada no Discord (Blurple `#5865F2`).
-- **Ícone oficial do Discord em Pixel-Art 2D TrueColor:** renderizado direto no terminal com blocos duplos (`▀`/`▄`/`█`) a partir do SVG oficial do Clyde.
+- **Ícone oficial do Discord animado em Pixel-Art 2D TrueColor:** renderizado direto no terminal com blocos duplos (`▀`/`▄`/`█`) a partir do SVG oficial do Clyde, com piscadas naturais, olhadinha pro lado e piscadinha comemorativa ao concluir missões — usando **DEC Mode 2026** para zero flicker.
 - **Cronômetros ao vivo direto no PowerShell:** sem janelinha Tkinter separada — os processos rodam silenciosamente em segundo plano enquanto o painel exibe barras de progresso e contagem regressiva ao vivo, auto-organizados no próprio terminal.
 - **Duração padrão `15:05`:** 15 minutos e 5 segundos de margem para garantir 100% da missão (editável em `MM:SS` pelo menu).
 - **Navegação por setas (`↑`/`↓` + `Enter`) sem flicker:** também aceita digitar o número direto ou `Esc` para voltar.
