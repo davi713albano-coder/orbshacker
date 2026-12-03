@@ -1,8 +1,8 @@
 """
-faker.py – GameFaker class, manual_mode, and silent background executable launching.
+faker.py – GameFaker class, manual_mode, and fake game executable launching.
 
-In frozen (.exe) mode:   copies orbshacker.exe itself → GameName.exe (headless timer)
-In source mode:          copies pythonw.exe → GameName.exe + _orbshacker_timer.pyw (headless)
+In frozen (.exe) mode:   copies orbshacker.exe itself → GameName.exe (GUI timer window)
+In source mode:          copies pythonw.exe → GameName.exe + _orbshacker_timer.pyw (GUI timer window)
 """
 
 from __future__ import annotations
@@ -35,13 +35,13 @@ from .ui import (
     prompt_text,
 )
 
-# Worker silencioso para modo código-fonte: roda sem abrir nenhuma janela popup,
-# mantendo o processo do jogo vivo pelo tempo exato (padrão 15:05) enquanto o
-# painel ao vivo no PowerShell exibe todos os cronômetros organizados.
+# Worker com janela GUI leve para modo código-fonte: no Windows, o detector de jogos
+# do Discord exige uma janela visível (HWND) para reconhecer o processo e contar Orbs.
 _TIMER_PYW_CODE = '''\
 import sys
 import time
 import subprocess
+import tkinter as tk
 from pathlib import Path
 
 # Baked configurations
@@ -49,6 +49,7 @@ AUTO_DELETE = False
 TIMER_MINUTES = 15
 TIMER_EXTRA_SECONDS = 5
 STEAM_MANIFEST_PATH = None
+GAME_NAME = None
 
 
 def trigger_self_destruction():
@@ -80,21 +81,90 @@ def trigger_self_destruction():
     )
 
 
-def main():
-    total_seconds = max(1, int(TIMER_MINUTES) * 60 + int(TIMER_EXTRA_SECONDS))
-    end_time = time.monotonic() + total_seconds
-    try:
-        while True:
-            remaining = end_time - time.monotonic()
-            if remaining <= 0:
-                break
-            time.sleep(min(1.0, remaining))
-    except KeyboardInterrupt:
+class TimerApp:
+    def __init__(self, root, total_seconds, game_name):
+        self.root = root
+        self.remaining = max(1, int(total_seconds))
+        title = f"{game_name} · Orbshacker" if game_name else "Orbshacker · Cronômetro"
+        root.title(title)
+        root.geometry("380x210")
+        root.resizable(False, False)
+        root.configure(bg="#1e1f22")
+        root.protocol("WM_DELETE_WINDOW", self._finish)
+
+        top_bar = tk.Frame(root, bg="#5865f2", height=4)
+        top_bar.pack(fill="x", side="top")
+
+        tk.Label(
+            root,
+            text=game_name or Path(sys.executable).stem,
+            font=("Segoe UI", 11, "bold"),
+            fg="#f2f3f5",
+            bg="#1e1f22",
+        ).pack(pady=(16, 4))
+
+        m, s = divmod(self.remaining, 60)
+        self.label = tk.Label(
+            root,
+            text=f"{m:02d}:{s:02d}",
+            font=("Consolas", 46, "bold"),
+            fg="#f2f3f5",
+            bg="#1e1f22",
+        )
+        self.label.pack(expand=True)
+
+        self.status = tk.Label(
+            root,
+            text="Ativo para o Discord detectar · pode minimizar",
+            font=("Segoe UI", 9),
+            fg="#949ba4",
+            bg="#1e1f22",
+        )
+        self.status.pack(side="bottom", pady=(0, 14))
+        self._tick()
+
+    def _tick(self):
+        m, s = divmod(max(0, self.remaining), 60)
+        self.label.config(text=f"{m:02d}:{s:02d}")
+        if self.remaining > 0:
+            self.remaining -= 1
+            self.root.after(1000, self._tick)
+        else:
+            self.label.config(text="00:00", fg="#57f287")
+            self.status.config(text="Missão concluída!", fg="#57f287")
+            self.root.update()
+            self._finish()
+
+    def _finish(self):
+        if AUTO_DELETE:
+            trigger_self_destruction()
+        try:
+            self.root.destroy()
+        except Exception:
+            pass
         sys.exit(0)
 
-    if AUTO_DELETE:
-        trigger_self_destruction()
-    sys.exit(0)
+
+def main():
+    total_seconds = max(1, int(TIMER_MINUTES) * 60 + int(TIMER_EXTRA_SECONDS))
+    game_name = GAME_NAME or Path(sys.executable).stem
+    try:
+        root = tk.Tk()
+        TimerApp(root, total_seconds, game_name)
+        root.mainloop()
+    except tk.TclError:
+        end_time = time.monotonic() + total_seconds
+        try:
+            while True:
+                remaining = end_time - time.monotonic()
+                if remaining <= 0:
+                    break
+                time.sleep(min(1.0, remaining))
+        except KeyboardInterrupt:
+            sys.exit(0)
+        if AUTO_DELETE:
+            trigger_self_destruction()
+        sys.exit(0)
 
 
 if __name__ == "__main__":
@@ -175,6 +245,8 @@ class GameFaker:
         manifest_path = getattr(config, "STEAM_MANIFEST_PATH", None)
         if manifest_path:
             target_config["STEAM_MANIFEST_PATH"] = str(manifest_path).replace("\\", "/")
+        if game_name:
+            target_config["GAME_NAME"] = str(game_name)
 
         if self._frozen:
             try:
@@ -198,6 +270,11 @@ class GameFaker:
                     "STEAM_MANIFEST_PATH = None",
                     f"STEAM_MANIFEST_PATH = {repr(str(manifest_path))}",
                 )
+            if game_name:
+                code = code.replace(
+                    "GAME_NAME = None",
+                    f"GAME_NAME = {repr(str(game_name))}",
+                )
             timer_script.write_text(code, encoding="utf-8")
             self.register_created_file(timer_script)
 
@@ -218,13 +295,17 @@ class GameFaker:
             return None
 
     def launch_executable(self, exe_path: Path, game_name: str | None = None) -> bool:
-        """Launch the fake game process silently in background (no popup window)."""
+        """Launch the fake game process with a lightweight GUI window for Discord detection."""
         try:
-            loading_animation("Iniciando processo silencioso em segundo plano", 0.4)
+            loading_animation("Iniciando processo do jogo para o Discord detectar", 0.4)
 
             if self._frozen:
                 args = [str(exe_path)]
-                env = None
+                # Limpa _PYI_* para o processo falso do jogo não depender do _MEI do orbshacker.exe
+                env = os.environ.copy()
+                for key in list(env.keys()):
+                    if key.startswith("_PYI_") or key in ("_MEIPASS2", "TCL_LIBRARY", "TK_LIBRARY"):
+                        env.pop(key, None)
             else:
                 timer_script = exe_path.parent / "_orbshacker_timer.pyw"
                 args = [str(exe_path), str(timer_script)]
@@ -236,11 +317,11 @@ class GameFaker:
                 env["PATH"] = os.pathsep.join(part for part in path_parts if part)
 
             if sys.platform == "win32":
-                flags = 0x00000008 | subprocess.CREATE_NO_WINDOW  # DETACHED_PROCESS | CREATE_NO_WINDOW
+                DETACHED_PROCESS = 0x00000008
                 proc = subprocess.Popen(
                     args,
                     env=env,
-                    creationflags=flags,
+                    creationflags=DETACHED_PROCESS,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     stdin=subprocess.DEVNULL,
@@ -268,8 +349,8 @@ class GameFaker:
                 }
             )
 
-            print_success(f"Processo iniciado em segundo plano ({config.format_timer_setting()}) — sem janelas extras!")
-            print_info("O cronômetro ao vivo já está rodando direto aqui no painel do PowerShell.")
+            print_success(f"Processo iniciado ({config.format_timer_setting()}) — janela aberta para o Discord detectar!")
+            print_info("Mantenha a janela aberta (pode minimizar) e acompanhe o cronômetro no painel.")
             return True
         except Exception as e:
             print_warning(f"Não consegui abrir automaticamente: {e}")

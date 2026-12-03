@@ -211,6 +211,7 @@ TIMER_MINUTES       = _get("TIMER_MINUTES",       15)
 TIMER_EXTRA_SECONDS = _get("TIMER_EXTRA_SECONDS", 5)
 NOTIFY_ON_COMPLETE  = _get("NOTIFY_ON_COMPLETE",  True)
 STEAM_MANIFEST_PATH = _get("STEAM_MANIFEST_PATH", None)
+GAME_NAME           = _get("GAME_NAME",           None)
 
 # ── Local cache & recent history ──────────────────────────────────────────────
 CACHE_DIR               = Path.home() / ".orbshacker_cache"
