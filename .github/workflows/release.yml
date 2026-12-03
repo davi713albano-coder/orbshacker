@@ -61,15 +61,14 @@ jobs:
             ## Orbshacker BR ${{ steps.tag.outputs.TAG_NAME }}
 
             ### Download (sem precisar instalar Python)
-            Baixe o `orbshacker.exe` abaixo e execute no Windows Terminal / PowerShell.
+            Baixe o `orbshacker.exe` abaixo e dê duplo clique normalmente (não precisa executar como administrador).
 
-            ### Novidades desta versão
-            - Interface em PT-BR com `rich`, ícone 2D animado do Discord (Clyde) e zero flicker (DEC Mode 2026)
-            - Cronômetros ao vivo direto no PowerShell (padrão `15:05`, sem janelas popup separadas)
-            - Detecção automática se o Discord está aberto no banner
-            - Alerta sonoro + notificação do Windows ao zerar uma missão
-            - Cache local de 24h da base de jogos para abertura instantânea
-            - Navegação por setas + seleção múltipla (`Espaço`) na busca + histórico de jogos recentes
+            ### Destaques desta versão
+            - **Detecção garantida no Discord:** processo simulado abre janela leve em Tkinter (pode minimizar) para o Discord reconhecer o jogo e contar as Missões de Orbs.
+            - **Interface em PT-BR com `rich`:** ícone 2D animado do Discord (Clyde com 4 estados reativos) e zero flicker (DEC Mode 2026).
+            - **Cronômetros ao vivo direto no PowerShell:** barras de progresso e contagem regressiva (padrão `15:05`).
+            - **Status do Discord ao vivo + alertas Windows:** mostra se o Discord está aberto e avisa ao concluir a missão.
+            - **Cache local de 24h, busca com filtro `F`, multi-seleção (`Espaço`) e Jogos Recentes.**
 
             Veja o [histórico de commits](https://github.com/${{ github.repository }}/commits/${{ steps.tag.outputs.TAG_NAME }}) para todos os detalhes.
           files: dist/orbshacker.exe

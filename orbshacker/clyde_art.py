@@ -223,9 +223,36 @@ def _build_halfblock_text(rows: list[tuple[int, ...]]) -> Text:
     return art
 
 
-def get_clyde_frame(frame: str = "open", unicode_ok: bool = True) -> Text:
+def _build_fullblock_text(rows: list[tuple[int, ...]]) -> Text:
+    """Downsample 24x24 -> 12x12 usando apenas bloco cheio '██' (zero frestas no conhost.exe)."""
+    art = Text()
+    for y in range(0, len(rows), 2):
+        r0 = rows[y]
+        r1 = rows[y + 1] if y + 1 < len(rows) else r0
+        for x in range(0, len(r0), 2):
+            cols = [
+                _PALETTE[r0[x]],
+                _PALETTE[r0[x + 1]] if x + 1 < len(r0) else None,
+                _PALETTE[r1[x]],
+                _PALETTE[r1[x + 1]] if x + 1 < len(r1) else None,
+            ]
+            non_none = [c for c in cols if c is not None]
+            if len(non_none) < 2:
+                art.append("  ")
+            else:
+                # Média RGB dos subpixels do bloco 2x2 para preservar antialiasing e olhinhos
+                r_avg = sum(int(c[1:3], 16) for c in non_none) // len(non_none)
+                g_avg = sum(int(c[3:5], 16) for c in non_none) // len(non_none)
+                b_avg = sum(int(c[5:7], 16) for c in non_none) // len(non_none)
+                art.append("██", style=f"#{r_avg:02x}{g_avg:02x}{b_avg:02x}")
+        if y + 2 < len(rows):
+            art.append("\n")
+    return art
+
+
+def get_clyde_frame(frame: str = "open", unicode_ok: bool = True, half_blocks: bool = True) -> Text:
     """Retorna o frame pré-renderizado e cacheado do ícone do Discord."""
-    key = (frame, unicode_ok)
+    key = (frame, unicode_ok, half_blocks)
     cached = _FRAME_CACHE.get(key)
     if cached is not None:
         return cached
@@ -235,7 +262,7 @@ def get_clyde_frame(frame: str = "open", unicode_ok: bool = True) -> Text:
         rows = list(_MOOD_BASES[base_name])
         for y, row in diffs.items():
             rows[y] = row
-        art = _build_halfblock_text(rows)
+        art = _build_halfblock_text(rows) if half_blocks else _build_fullblock_text(rows)
     else:
         if frame.startswith("sleep"):
             fb_key = "sleeping"

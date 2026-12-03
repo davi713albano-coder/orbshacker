@@ -67,6 +67,19 @@ def _supports_unicode() -> bool:
     return "utf" in encoding or _TRUECOLOR_OK
 
 
+def _is_modern_terminal() -> bool:
+    """Retorna True no Windows Terminal / VS Code (suportam half-blocks ▀/▄ sem fresta)."""
+    if sys.platform != "win32":
+        return True
+    return bool(os.environ.get("WT_SESSION") or os.environ.get("TERM_PROGRAM"))
+
+
+def _pointer_glyph() -> str:
+    if _is_modern_terminal():
+        return "❯" if _supports_unicode() else ">"
+    return "❯" if (_supports_unicode() and getattr(sys, "frozen", False)) else ">"
+
+
 # ── Ícone animado oficial do Discord (Clyde 24×24 TrueColor) ─────────────────
 _DEC_SYNC_START = "\x1b[?2026h"
 _DEC_SYNC_END   = "\x1b[?2026l"
@@ -87,7 +100,11 @@ def _sync_live_update(live: Live, renderable: RenderableType) -> None:
 
 def _build_clyde_art(frame: str = "open") -> Text:
     """Retorna o frame pré-renderizado e cacheado do ícone oficial do Discord."""
-    return get_clyde_frame(frame=frame, unicode_ok=_supports_unicode())
+    return get_clyde_frame(
+        frame=frame,
+        unicode_ok=_supports_unicode(),
+        half_blocks=_is_modern_terminal(),
+    )
 
 
 # ── Compatibilidade com códigos ANSI antigos ──────────────────────────────────
@@ -252,9 +269,10 @@ def build_banner_panel(
     # Base de jogos
     if db_source:
         games_fmt = f"{total_games:,}".replace(",", ".")
+        src_clean = db_source.replace("Discord Oficial (cache)", "Discord (cache)")
         info.append(f"{dot} ", style=f"bold {DISCORD_GREEN}")
         info.append("Base ativa:   ", style=TEXT_MUTED)
-        info.append(f"{db_source} ({games_fmt} jogos)\n", style=TEXT_PRIMARY)
+        info.append(f"{src_clean} · {games_fmt} jogos\n", style=TEXT_PRIMARY)
     else:
         info.append(f"{dot} ", style=f"bold {DISCORD_GOLD}")
         info.append("Base ativa:   ", style=TEXT_MUTED)
@@ -532,7 +550,7 @@ def _render_selectable_table(
     filter_active: bool = False,
     filter_label: str = "Só Prontos",
 ) -> Panel:
-    pointer = "❯" if _supports_unicode() else ">"
+    pointer = _pointer_glyph()
     chk_on = "[✓]" if _supports_unicode() else "[x]"
     chk_off = "[ ]"
 
@@ -737,7 +755,7 @@ def _render_menu_panel(
     subtitle: str | None = None,
     allow_back: bool = False,
 ) -> Panel:
-    pointer = "❯" if _supports_unicode() else ">"
+    pointer = _pointer_glyph()
     body = Text()
 
     if subtitle:

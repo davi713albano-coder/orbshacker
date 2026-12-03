@@ -30,7 +30,7 @@ Ele consulta a API pública oficial do Discord para descobrir o nome exato do `.
 
 - Sem modificação no cliente do Discord.
 - Sem injeção de código e sem acesso à sua conta ou token.
-- Sem janelas popup espalhadas pela tela.
+- Janela compacta (pode minimizar) para detecção garantida pelo Discord.
 
 ---
 
@@ -43,7 +43,7 @@ Ele consulta a API pública oficial do Discord para descobrir o nome exato do `.
   - ⚡ **Modo Gamer (`Em atividade`):** Blurple elétrico + olhos verde-neon acompanhando o jogo + LED vivo e borda verde.
   - 🏆 **Vitória (`Missão concluída`):** Verde esmeralda + olhinhos felizes `^ ^` + brilhos dourados nos cantos.
 - **Status do Discord ao vivo no banner:** detecta automaticamente se o `Discord.exe` (estável, PTB ou Canary) está aberto no Windows.
-- **Cronômetros ao vivo direto no PowerShell:** sem janelinha Tkinter separada — os processos rodam silenciosamente em segundo plano enquanto o painel exibe barras de progresso e contagem regressiva ao vivo, auto-organizados no próprio terminal.
+- **Cronômetros ao vivo direto no PowerShell + janela leve de detecção:** o painel exibe barras de progresso e contagem regressiva ao vivo no terminal, enquanto cada jogo abre uma janelinha compacta (que você pode minimizar) para garantir que o Discord detecte o processo e conte os Orbs.
 - **Alerta sonoro + notificação do Windows ao concluir:** quando algum cronômetro zerar (`00:00`), toca um aviso discreto e envia notificação nativa do Windows (configurável no menu).
 - **Cache local de 24h da base de jogos:** abre instantaneamente sem precisar baixar os 25 mil jogos toda vez (com botão para atualizar quando quiser).
 - **Navegação por setas + seleção múltipla + Jogos Recentes:** use `↑`/`↓` nos menus e resultados da busca, marque **vários jogos de uma vez com `Espaço`** e repita jogos recentes com 1 clique.
